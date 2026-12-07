@@ -88,7 +88,7 @@
     <el-dialog v-model="createVisible" title="新增账号" :width="isMobile ? '92%' : '420px'">
       <el-form label-width="80px">
         <el-form-item label="账号"><el-input v-model="form.username" placeholder="登录账号" /></el-form-item>
-        <el-form-item label="密码"><el-input v-model="form.password" type="password" show-password placeholder="留空则默认 admin123，首次登录强制修改" /></el-form-item>
+        <el-form-item label="密码"><el-input v-model="form.password" type="password" show-password placeholder="留空则使用默认密码，首次登录强制修改" /></el-form-item>
         <el-form-item label="归属人"><el-input v-model="form.realName" placeholder="姓名/归属人" /></el-form-item>
         <el-form-item label="联系电话"><el-input v-model="form.phone" placeholder="手机号/联系电话" maxlength="15" /></el-form-item>
         <el-form-item label="部门">

@@ -93,12 +93,12 @@
         <el-menu-item v-permission="['admin']" index="/terminal"><el-icon><Connection /></el-icon><span>远程终端</span></el-menu-item>
       </el-menu>
     </el-drawer>
-    <!-- 强制修改默认密码：仍为 admin123 时阻断使用，关闭即登出 -->
+    <!-- 强制修改默认密码：仍在使用出厂默认密码时阻断使用，关闭即登出 -->
     <el-dialog v-model="forcePwdVisible" title="首次登录：设置管理员归属并修改默认密码" width="440px"
       :close-on-click-modal="false" :show-close="false" :close-on-press-escape="false"
       @close="onForceClose">
       <el-alert type="warning" :closable="false" show-icon style="margin-bottom:14px"
-        title="检测到您仍在使用默认密码 admin123。请先设置该管理员账号归属哪个部门、哪个人使用，并修改密码后再进入系统。" />
+        title="检测到您仍在使用出厂默认密码。请先设置该管理员账号归属哪个部门、哪个人使用，并修改密码后再进入系统。" />
       <el-form label-width="100px">
         <el-form-item label="当前账号"><el-input :model-value="store.username" disabled /></el-form-item>
         <el-form-item label="归属部门" required>
@@ -110,7 +110,7 @@
         <el-form-item label="联系电话" required>
           <el-input v-model="adminPhone" placeholder="用于短信登录/找回密码" maxlength="15" />
         </el-form-item>
-        <el-form-item label="新密码"><el-input v-model="newPwd" type="password" show-password placeholder="至少 6 位，请勿再用 admin123" /></el-form-item>
+        <el-form-item label="新密码"><el-input v-model="newPwd" type="password" show-password placeholder="至少 6 位，请勿继续使用默认密码" /></el-form-item>
         <el-form-item label="确认密码"><el-input v-model="newPwd2" type="password" show-password placeholder="再次输入新密码" @keyup.enter="submitForcePwd" /></el-form-item>
       </el-form>
       <template #footer>
@@ -206,7 +206,7 @@ async function submitForcePwd() {
   if (!adminDept.value.trim()) { ElMessage.warning('请填写归属部门'); return }
   if (!adminRealName.value.trim()) { ElMessage.warning('请填写使用人(姓名)'); return }
   if (!newPwd.value || newPwd.value.length < 6) { ElMessage.warning('新密码至少 6 位'); return }
-  if (newPwd.value === 'admin123') { ElMessage.warning('不能继续使用默认密码 admin123'); return }
+  if (newPwd.value === 'admin123') { ElMessage.warning('不能继续使用默认密码'); return }
   if (newPwd.value !== newPwd2.value) { ElMessage.warning('两次输入的密码不一致'); return }
   if (!adminPhone.value.trim()) { ElMessage.warning('请填写联系电话'); return }
   if (!/^\d{6,15}$/.test(adminPhone.value.trim())) { ElMessage.warning('联系电话格式不正确'); return }
