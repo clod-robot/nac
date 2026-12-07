@@ -47,7 +47,6 @@
           </el-form>
         </el-tab-pane>
       </el-tabs>
-      <div class="tip">默认管理员 admin / admin123（首次登录后请修改）</div>
       <div class="dl-row">
         <el-link type="primary" :underline="false" href="/downloads/8021x-client.zip" download>
           <el-icon style="vertical-align:-2px;margin-right:4px"><Download /></el-icon>下载 802.1X 客户端
@@ -220,7 +219,6 @@ onMounted(loadPwdCaptcha)
 .cap-img { height: 48px; display: block; animation: capIn .4s cubic-bezier(.22,.61,.36,1) both; }
 /* 过期遮罩：5 分钟未提交登录，后端验证码已过期，灰蒙蒙提示点击刷新 */
 .cap-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 12px; line-height: 1.5; display: flex; align-items: center; justify-content: center; text-align: center; }
-.tip { margin-top: 12px; color: #909399; font-size: 12px; text-align: center; }
 .dl-row { margin-top: 10px; text-align: center; font-size: 12px; }
 .dl-tip { color: #909399; margin-left: 6px; }
 

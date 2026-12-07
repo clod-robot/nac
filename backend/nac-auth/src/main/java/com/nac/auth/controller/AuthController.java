@@ -9,6 +9,7 @@ import com.nac.common.log.OperationLog;
 import com.nac.common.ratelimit.RateLimit;
 import com.nac.common.result.Result;
 import com.nac.common.security.JwtUtil;
+import com.nac.common.security.IpUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -117,10 +118,6 @@ public class AuthController {
     }
 
     private String clientIp(HttpServletRequest req) {
-        String xff = req.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isEmpty()) return xff.split(",")[0].trim();
-        String real = req.getHeader("X-Real-IP");
-        if (real != null && !real.isEmpty()) return real;
-        return req.getRemoteAddr();
+        return IpUtil.resolveClientIp(req);
     }
 }

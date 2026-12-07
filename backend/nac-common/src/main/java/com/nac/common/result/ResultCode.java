@@ -22,7 +22,8 @@ public enum ResultCode {
     SMS_GATEWAY_ERROR(1008, "短信网关发送失败"),
     IDEMPOTENT_REPEAT(1009, "请勿重复提交"),
     PHONE_FORMAT_ERROR(1010, "手机号格式错误"),
-    SOFTWARE_BASELINE_REQUIRED(1011, "终端软件基线不满足：请运行指定软件并开启认证客户端");
+    SOFTWARE_BASELINE_REQUIRED(1011, "终端软件基线不满足：请运行指定软件并开启认证客户端"),
+    ADMIN_LAN_ONLY(1012, "管理员账号仅允许在局域网内登录");
 
     private final int code;
     private final String message;

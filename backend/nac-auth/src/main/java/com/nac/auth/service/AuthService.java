@@ -11,6 +11,7 @@ import com.nac.common.exception.BusinessException;
 import com.nac.common.redis.RedisUtil;
 import com.nac.common.result.ResultCode;
 import com.nac.common.security.JwtUtil;
+import com.nac.common.security.IpUtil;
 import com.nac.common.syslog.SyslogForwarder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -71,6 +72,11 @@ public class AuthService {
             recordAuth("login", req.getUsername(), null, null, ip, 0, "用户名或密码错误");
             // 统一错误信息，防止账号枚举
             throw new BusinessException(ResultCode.USERNAME_OR_PASSWORD_ERROR);
+        }
+        // 管理员账号仅允许局域网来源登录：内网穿透/公网来源直接拒绝，避免高权限账号暴露
+        if ("admin".equalsIgnoreCase(user.getRoleCode()) && !IpUtil.isLan(ip)) {
+            recordAuth("login", user.getUsername(), null, null, ip, 0, "管理员账号仅允许局域网登录");
+            throw new BusinessException(ResultCode.ADMIN_LAN_ONLY);
         }
         loginAttemptService.clear(ip, req.getUsername());
         recordAuth("login", user.getUsername(), null, null, ip, 1, "登录成功");

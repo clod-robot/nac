@@ -12,6 +12,7 @@ import com.nac.common.exception.BusinessException;
 import com.nac.common.redis.RedisUtil;
 import com.nac.common.result.ResultCode;
 import com.nac.common.security.JwtUtil;
+import com.nac.common.security.IpUtil;
 import com.nac.common.security.PhoneCryptoUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -174,6 +175,10 @@ public class SmsService {
         }
         if (user.getStatus() == null || user.getStatus() != 1) {
             throw new BusinessException(ResultCode.ACCOUNT_LOCKED);
+        }
+        // 管理员账号仅允许局域网来源登录（短信登录同样受限）
+        if ("admin".equalsIgnoreCase(user.getRoleCode()) && !IpUtil.isLan(ip)) {
+            throw new BusinessException(ResultCode.ADMIN_LAN_ONLY);
         }
         String token = jwtUtil.generate(user.getId(), user.getUsername(), user.getRoleCode());
         redisUtil.set(RedisKeyConstants.TOKEN_PREFIX + user.getId(), token, (int) jwtUtil.getExpireSeconds());
