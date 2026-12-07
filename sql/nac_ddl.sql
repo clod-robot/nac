@@ -105,7 +105,12 @@ CREATE TABLE IF NOT EXISTS sys_online_session (
     start_time    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_session (acct_session_id)
+    UNIQUE KEY uk_session (acct_session_id),
+    KEY idx_session_status_id (status, id),
+    KEY idx_session_mac_status_id (mac, status, id),
+    KEY idx_session_status_update (status, update_time),
+    KEY idx_session_nas_status (nas_ip, status),
+    KEY idx_session_framed_ip_status_id (framed_ip, status, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='在线会话';
 
 -- RADIUS 计费历史明细（等保审计留痕，append-only）
@@ -142,7 +147,9 @@ CREATE TABLE IF NOT EXISTS sys_auth_log (
     create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_auth_type (auth_type),
-    KEY idx_create_time (create_time)
+    KEY idx_create_time (create_time),
+    KEY idx_auth_log_mac_id (mac, id),
+    KEY idx_auth_log_ip_id (ip, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='认证日志';
 
 -- NAS 设备台账：RADIUS 认证来源设备自动登记，统计认证成功/失败次数（等保审计留痕）
@@ -450,6 +457,61 @@ WHERE NOT EXISTS (SELECT 1 FROM sys_portal_config WHERE config_key = 'softwareBa
 INSERT INTO sys_portal_config (config_key, config_value, remark)
 SELECT 'softwareBaselineSecret', 'SWA-K9x7Qp2Lm4Vt8Zs1Rb6Nw3Hd5Jc0FgYa', '软件基线共享密钥(HMAC-SHA256，需与客户端内置一致)'
 WHERE NOT EXISTS (SELECT 1 FROM sys_portal_config WHERE config_key = 'softwareBaselineSecret');
+
+-- 在线会话查询索引：兼容已有数据库重复执行本脚本
+DROP PROCEDURE IF EXISTS upgrade_online_session_indexes;
+DELIMITER $$
+CREATE PROCEDURE upgrade_online_session_indexes()
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_online_session'
+                     AND INDEX_NAME = 'idx_session_status_id') THEN
+        ALTER TABLE sys_online_session ADD INDEX idx_session_status_id (status, id);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_online_session'
+                     AND INDEX_NAME = 'idx_session_mac_status_id') THEN
+        ALTER TABLE sys_online_session ADD INDEX idx_session_mac_status_id (mac, status, id);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_online_session'
+                     AND INDEX_NAME = 'idx_session_status_update') THEN
+        ALTER TABLE sys_online_session ADD INDEX idx_session_status_update (status, update_time);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_online_session'
+                     AND INDEX_NAME = 'idx_session_nas_status') THEN
+        ALTER TABLE sys_online_session ADD INDEX idx_session_nas_status (nas_ip, status);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_online_session'
+                     AND INDEX_NAME = 'idx_session_framed_ip_status_id') THEN
+        ALTER TABLE sys_online_session ADD INDEX idx_session_framed_ip_status_id (framed_ip, status, id);
+    END IF;
+END$$
+DELIMITER ;
+CALL upgrade_online_session_indexes();
+DROP PROCEDURE IF EXISTS upgrade_online_session_indexes;
+
+-- MAC/IP 精确检索索引：兼容已有数据库重复执行本脚本
+DROP PROCEDURE IF EXISTS upgrade_auth_log_indexes;
+DELIMITER $$
+CREATE PROCEDURE upgrade_auth_log_indexes()
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_auth_log'
+                     AND INDEX_NAME = 'idx_auth_log_mac_id') THEN
+        ALTER TABLE sys_auth_log ADD INDEX idx_auth_log_mac_id (mac, id);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS
+                   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_auth_log'
+                     AND INDEX_NAME = 'idx_auth_log_ip_id') THEN
+        ALTER TABLE sys_auth_log ADD INDEX idx_auth_log_ip_id (ip, id);
+    END IF;
+END$$
+DELIMITER ;
+CALL upgrade_auth_log_indexes();
+DROP PROCEDURE IF EXISTS upgrade_auth_log_indexes;
 
 
 

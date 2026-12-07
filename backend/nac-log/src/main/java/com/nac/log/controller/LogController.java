@@ -61,14 +61,15 @@ public class LogController {
     @RequireRole("admin")
     public Result<Map<String, Object>> list(@RequestParam(defaultValue = "1") int page,
                                             @RequestParam(defaultValue = "20") int size,
+                                            @RequestParam(required = false) Long lastId,
                                             @RequestParam(required = false) String operation,
                                             @RequestParam(required = false) String startTime,
                                             @RequestParam(required = false) String endTime) {
         page = Math.max(page, 1);
         size = Math.min(Math.max(size, 1), 100);
-        int offset = (page - 1) * size;
+        int offset = lastId == null ? (page - 1) * size : 0;
         String op = trim(operation), st = trim(startTime), et = trim(endTime);
-        List<SysLog> list = sysLogMapper.selectPage(offset, size, op, st, et);
+        List<SysLog> list = sysLogMapper.selectPage(offset, size, op, st, et, lastId);
         // 带筛选条件时按条件统计，否则走缓存总数
         long total = (op != null || st != null || et != null)
                 ? sysLogMapper.countAll(op, st, et) : countWithCache();
@@ -77,6 +78,7 @@ public class LogController {
         data.put("total", total);
         data.put("page", page);
         data.put("size", size);
+        data.put("nextLastId", list.isEmpty() ? null : list.get(list.size() - 1).getId());
         return Result.success(data);
     }
 
@@ -85,6 +87,7 @@ public class LogController {
     @RequireRole("admin")
     public Result<Map<String, Object>> authList(@RequestParam(defaultValue = "1") int page,
                                                 @RequestParam(defaultValue = "20") int size,
+                                                @RequestParam(required = false) Long lastId,
                                                 @RequestParam(required = false) String type,
                                                 @RequestParam(required = false) Integer result,
                                                 @RequestParam(required = false) String username,
@@ -94,18 +97,19 @@ public class LogController {
                                                 @RequestParam(required = false) String endTime) {
         page = Math.max(page, 1);
         size = Math.min(Math.max(size, 1), 100);
-        int offset = (page - 1) * size;
+        int offset = lastId == null ? (page - 1) * size : 0;
         String st = trim(startTime);
         String et = trim(endTime);
         // 前端精确到分(yyyy-MM-dd HH:mm)，结束时间补秒以覆盖该分钟内全部记录
         if (et != null && et.length() == 16) et = et + ":59";
-        List<AuthLog> list = authLogMapper.selectPage(offset, size, type, result, trim(username), trim(mac), trim(ip), st, et);
+        List<AuthLog> list = authLogMapper.selectPage(offset, size, type, result, trim(username), trim(mac), trim(ip), st, et, lastId);
         long total = authLogMapper.countAll(type, result, trim(username), trim(mac), trim(ip), st, et);
         Map<String, Object> data = new HashMap<>();
         data.put("list", list);
         data.put("total", total);
         data.put("page", page);
         data.put("size", size);
+        data.put("nextLastId", list.isEmpty() ? null : list.get(list.size() - 1).getId());
         return Result.success(data);
     }
 
@@ -114,19 +118,21 @@ public class LogController {
     @RequireRole("admin")
     public Result<Map<String, Object>> onlineList(@RequestParam(defaultValue = "1") int page,
                                                   @RequestParam(defaultValue = "20") int size,
+                                                  @RequestParam(required = false) Long lastId,
                                                   @RequestParam(required = false) String username,
                                                   @RequestParam(required = false) String mac,
                                                   @RequestParam(required = false) String ip) {
         page = Math.max(page, 1);
         size = Math.min(Math.max(size, 1), 100);
-        int offset = (page - 1) * size;
-        List<OnlineSession> list = onlineSessionMapper.selectPage(offset, size, trim(username), trim(mac), trim(ip));
+        int offset = lastId == null ? (page - 1) * size : 0;
+        List<OnlineSession> list = onlineSessionMapper.selectPage(offset, size, trim(username), trim(mac), trim(ip), lastId);
         long total = onlineSessionMapper.countAll(trim(username), trim(mac), trim(ip));
         Map<String, Object> data = new HashMap<>();
         data.put("list", list);
         data.put("total", total);
         data.put("page", page);
         data.put("size", size);
+        data.put("nextLastId", list.isEmpty() ? null : list.get(list.size() - 1).getId());
         return Result.success(data);
     }
 

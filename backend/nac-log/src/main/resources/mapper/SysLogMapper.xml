@@ -20,6 +20,7 @@
             <if test="endTime != null and endTime != ''">
                 AND create_time &lt;= #{endTime}
             </if>
+            <if test="lastId != null">AND id &lt; #{lastId}</if>
         </where>
         ORDER BY id DESC
         LIMIT #{offset}, #{size}

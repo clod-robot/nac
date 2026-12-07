@@ -12,7 +12,8 @@ public interface SysLogMapper {
 
     List<SysLog> selectPage(@Param("offset") int offset, @Param("size") int size,
                             @Param("operation") String operation,
-                            @Param("startTime") String startTime, @Param("endTime") String endTime);
+                            @Param("startTime") String startTime, @Param("endTime") String endTime,
+                            @Param("lastId") Long lastId);
 
     long countAll(@Param("operation") String operation,
                   @Param("startTime") String startTime, @Param("endTime") String endTime);

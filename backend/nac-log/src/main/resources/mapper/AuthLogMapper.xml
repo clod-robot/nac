@@ -5,27 +5,28 @@
     <sql id="cols">id, auth_type, username, phone, mac, ip, nas_ip, ssid, nas_name, result, message, create_time</sql>
 
     <sql id="cond">
-        <where>
-            <if test="authType != null and authType != ''">AND auth_type = #{authType}</if>
-            <if test="result != null">AND result = #{result}</if>
-            <if test="username != null and username != ''">AND (username LIKE CONCAT('%',#{username},'%') OR phone LIKE CONCAT('%',#{username},'%'))</if>
-            <if test="mac != null and mac != ''">AND mac LIKE CONCAT('%',#{mac},'%')</if>
-            <if test="ip != null and ip != ''">AND ip LIKE CONCAT('%',#{ip},'%')</if>
-            <if test="startTime != null and startTime != ''">AND create_time &gt;= #{startTime}</if>
-            <if test="endTime != null and endTime != ''">AND create_time &lt;= #{endTime}</if>
-        </where>
+        <if test="authType != null and authType != ''">AND auth_type = #{authType}</if>
+        <if test="result != null">AND result = #{result}</if>
+        <if test="username != null and username != ''">AND (username LIKE CONCAT('%',#{username},'%') OR phone LIKE CONCAT('%',#{username},'%'))</if>
+        <if test="mac != null and mac != ''">AND mac = #{mac}</if>
+        <if test="ip != null and ip != ''">AND ip = #{ip}</if>
+        <if test="startTime != null and startTime != ''">AND create_time &gt;= #{startTime}</if>
+        <if test="endTime != null and endTime != ''">AND create_time &lt;= #{endTime}</if>
     </sql>
 
     <select id="selectPage" resultType="com.nac.log.entity.AuthLog">
         SELECT <include refid="cols"/> FROM sys_auth_log
-        <include refid="cond"/>
+        <where>
+            <include refid="cond"/>
+            <if test="lastId != null">AND id &lt; #{lastId}</if>
+        </where>
         ORDER BY id DESC
         LIMIT #{offset}, #{size}
     </select>
 
     <select id="countAll" resultType="long">
         SELECT COUNT(1) FROM sys_auth_log
-        <include refid="cond"/>
+        <where><include refid="cond"/></where>
     </select>
 
     <!-- 公共时间窗条件（仅 start/end，用于统计） -->
@@ -127,19 +128,18 @@
                l.result          AS result,
                l.message         AS message,
                l.create_time     AS createTime,
-               u.real_name       AS respName,
-               u.username        AS respUsername,
-               u.dept            AS respDept
+               COALESCE(u.real_name, p.real_name) AS respName,
+               COALESCE(u.username, p.username)   AS respUsername,
+               COALESCE(u.dept, p.dept)           AS respDept
         FROM sys_auth_log l
-        LEFT JOIN sys_user u
-               ON (l.username IS NOT NULL AND l.username &lt;&gt; '' AND u.username = l.username)
-                OR (l.phone IS NOT NULL AND l.phone &lt;&gt; '' AND u.phone_blind = l.phone)
+        LEFT JOIN sys_user u ON u.username = NULLIF(l.username, '')
+        LEFT JOIN sys_user p ON u.id IS NULL AND p.phone_blind = NULLIF(l.phone, '')
         <where>
             <if test="authType != null and authType != ''">AND l.auth_type = #{authType}</if>
             <if test="result != null">AND l.result = #{result}</if>
             <if test="username != null and username != ''">AND (l.username LIKE CONCAT('%',#{username},'%') OR l.phone LIKE CONCAT('%',#{username},'%'))</if>
-            <if test="mac != null and mac != ''">AND l.mac LIKE CONCAT('%',#{mac},'%')</if>
-            <if test="ip != null and ip != ''">AND l.ip LIKE CONCAT('%',#{ip},'%')</if>
+            <if test="mac != null and mac != ''">AND l.mac = #{mac}</if>
+            <if test="ip != null and ip != ''">AND l.ip = #{ip}</if>
             <if test="startTime != null and startTime != ''">AND l.create_time &gt;= #{startTime}</if>
             <if test="endTime != null and endTime != ''">AND l.create_time &lt;= #{endTime}</if>
         </where>

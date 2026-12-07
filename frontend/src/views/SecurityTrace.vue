@@ -18,8 +18,8 @@
           <el-option label="失败" :value="0" />
         </el-select>
         <el-input v-model="f.username" placeholder="账号/手机号" clearable style="width:150px" @keyup.enter="reloadAll" />
-        <el-input v-model="f.mac" placeholder="MAC" clearable style="width:150px" @keyup.enter="reloadAll" />
-        <el-input v-model="f.ip" placeholder="IP" clearable style="width:130px" @keyup.enter="reloadAll" />
+        <el-input v-model="f.mac" placeholder="完整 MAC（精确）" clearable style="width:170px" @keyup.enter="reloadAll" />
+        <el-input v-model="f.ip" placeholder="完整 IP（精确）" clearable style="width:160px" @keyup.enter="reloadAll" />
         <el-button :icon="Search" type="primary" @click="reloadAll">查询</el-button>
         <el-button :icon="Refresh" @click="reset">重置</el-button>
         <el-button :icon="Download" type="warning" :loading="exporting" @click="onExport">导出加密证据包</el-button>
@@ -154,6 +154,7 @@ const range = ref(null)
 const f = ref({ type: '', result: null, username: '', mac: '', ip: '' })
 
 const list = ref([]); const total = ref(0); const page = ref(1); const size = ref(20)
+const cursors = new Map()
 const listLoading = ref(false)
 const statLoading = ref(false)
 const exporting = ref(false)
@@ -185,6 +186,8 @@ async function loadList() {
   listLoading.value = true
   try {
     const params = { page: page.value, size: size.value, ...timeParams() }
+    const lastId = cursors.get(page.value)
+    if (lastId) params.lastId = lastId
     if (f.value.type) params.type = f.value.type
     if (f.value.result !== null && f.value.result !== '') params.result = f.value.result
     if (f.value.username) params.username = f.value.username
@@ -192,6 +195,7 @@ async function loadList() {
     if (f.value.ip) params.ip = f.value.ip
     const r = await authLogList(params)
     list.value = r.data.list; total.value = r.data.total
+    if (r.data.nextLastId) cursors.set(page.value + 1, r.data.nextLastId)
   } finally { listLoading.value = false }
 }
 
@@ -292,7 +296,7 @@ async function openDetail(row) {
   } finally { userLoading.value = false }
 }
 
-function reloadAll() { page.value = 1; loadList(); loadStats() }
+function reloadAll() { page.value = 1; cursors.clear(); loadList(); loadStats() }
 function reset() {
   range.value = null
   f.value = { type: '', result: null, username: '', mac: '', ip: '' }

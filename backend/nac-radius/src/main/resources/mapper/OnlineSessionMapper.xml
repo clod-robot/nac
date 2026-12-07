@@ -26,7 +26,7 @@
         WHERE mac = #{mac} AND status = 1 AND acct_session_id &lt;&gt; #{acctSessionId}
     </update>
 
-    <!-- 定时清扫：超过 ${minutes} 分钟未更新的在线会话视为离线（收不到 Stop 的兜底） -->
+    <!-- 定时清扫：超过指定分钟数未更新的在线会话视为离线（收不到 Stop 的兜底） -->
     <update id="markStaleOffline">
         UPDATE sys_online_session SET status = 0
         WHERE status = 1 AND update_time &lt; DATE_SUB(NOW(), INTERVAL #{minutes} MINUTE)

@@ -12,7 +12,8 @@ public interface AuthLogMapper {
     List<AuthLog> selectPage(@Param("offset") int offset, @Param("size") int size,
                              @Param("authType") String authType, @Param("result") Integer result,
                              @Param("username") String username, @Param("mac") String mac, @Param("ip") String ip,
-                             @Param("startTime") String startTime, @Param("endTime") String endTime);
+                             @Param("startTime") String startTime, @Param("endTime") String endTime,
+                             @Param("lastId") Long lastId);
 
     long countAll(@Param("authType") String authType, @Param("result") Integer result,
                   @Param("username") String username, @Param("mac") String mac, @Param("ip") String ip,

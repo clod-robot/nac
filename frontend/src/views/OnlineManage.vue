@@ -6,8 +6,8 @@
     </div>
     <div class="filters">
       <el-input v-model="f.username" placeholder="用户" clearable style="width:160px" @keyup.enter="reload" />
-      <el-input v-model="f.mac" placeholder="MAC地址" clearable style="width:180px" @keyup.enter="reload" />
-      <el-input v-model="f.ip" placeholder="终端IP" clearable style="width:160px" @keyup.enter="reload" />
+      <el-input v-model="f.mac" placeholder="完整 MAC（精确）" clearable style="width:180px" @keyup.enter="reload" />
+      <el-input v-model="f.ip" placeholder="完整终端 IP（精确）" clearable style="width:180px" @keyup.enter="reload" />
       <el-button :icon="Search" type="primary" @click="reload">查询</el-button>
       <el-button :icon="Refresh" @click="reset">重置</el-button>
     </div>
@@ -54,6 +54,7 @@ import { fmtTime } from '../utils/format'
 const list = ref([]); const total = ref(0); const page = ref(1); const size = ref(20)
 const loading = ref(false)
 const f = ref({ username: '', mac: '', ip: '' })
+const cursors = new Map()
 const fmt = fmtTime
 let timer = null
 
@@ -61,11 +62,14 @@ async function load() {
   loading.value = true
   try {
     const params = { page: page.value, size: size.value }
+    const lastId = cursors.get(page.value)
+    if (lastId) params.lastId = lastId
     if (f.value.username) params.username = f.value.username
     if (f.value.mac) params.mac = f.value.mac
     if (f.value.ip) params.ip = f.value.ip
     const r = await onlineList(params)
     list.value = r.data.list; total.value = r.data.total
+    if (r.data.nextLastId) cursors.set(page.value + 1, r.data.nextLastId)
   } finally { loading.value = false }
 }
 /** 由上线时间推算在线时长（如 2天3时 / 3时12分 / 5分）。 */
@@ -87,7 +91,7 @@ async function offline(row) {
   ElMessage.success('已下线')
   load()
 }
-function reload() { page.value = 1; load() }
+function reload() { page.value = 1; cursors.clear(); load() }
 function reset() { f.value = { username: '', mac: '', ip: '' }; reload() }
 function onPage(p) { page.value = p; load() }
 onMounted(() => { load(); timer = setInterval(load, 30000) })

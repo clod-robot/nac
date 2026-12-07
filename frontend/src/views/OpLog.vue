@@ -43,11 +43,14 @@ const page = ref(1)
 const size = ref(20)
 const loading = ref(false)
 const query = reactive({ operation: '', range: [] })
+const cursors = new Map()
 
 async function load() {
   loading.value = true
   try {
     const params = { page: page.value, size: size.value }
+    const lastId = cursors.get(page.value)
+    if (lastId) params.lastId = lastId
     if (query.operation.trim()) params.operation = query.operation.trim()
     if (query.range && query.range.length === 2) {
       params.startTime = query.range[0]
@@ -56,12 +59,13 @@ async function load() {
     const r = await logList(params)
     list.value = r.data.list
     total.value = r.data.total
+    if (r.data.nextLastId) cursors.set(page.value + 1, r.data.nextLastId)
   } finally {
     loading.value = false
   }
 }
-function onSearch() { page.value = 1; load() }
-function onReset() { query.operation = ''; query.range = []; page.value = 1; load() }
+function onSearch() { page.value = 1; cursors.clear(); load() }
+function onReset() { query.operation = ''; query.range = []; page.value = 1; cursors.clear(); load() }
 function onPage(p) { page.value = p; load() }
 onMounted(load)
 </script>

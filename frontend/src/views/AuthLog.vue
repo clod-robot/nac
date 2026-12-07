@@ -9,8 +9,8 @@
           <el-option label="RADIUS" value="radius" />
         </el-select>
         <el-input v-model="f.username" placeholder="账号/手机号" clearable style="width:160px" @keyup.enter="reload" />
-        <el-input v-model="f.ip" placeholder="IP" clearable style="width:140px" @keyup.enter="reload" />
-        <el-input v-model="f.mac" placeholder="MAC" clearable style="width:160px" @keyup.enter="reload" />
+        <el-input v-model="f.ip" placeholder="完整 IP（精确）" clearable style="width:160px" @keyup.enter="reload" />
+        <el-input v-model="f.mac" placeholder="完整 MAC（精确）" clearable style="width:180px" @keyup.enter="reload" />
         <el-date-picker v-model="f.startTime" type="datetime" format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss"
           placeholder="时间" style="width:190px" />
         <span class="range-to">至</span>
@@ -65,6 +65,7 @@ import { fmtTime } from '../utils/format'
 const list = ref([]); const total = ref(0); const page = ref(1); const size = ref(20)
 const loading = ref(false)
 const f = ref({ type: '', username: '', ip: '', mac: '', startTime: '', endTime: '' })
+const cursors = new Map()
 const typeTag = (t) => ({ login: '', portal: 'warning', radius: 'success' }[t] || 'info')
 const fmt = fmtTime
 
@@ -72,6 +73,8 @@ async function load() {
   loading.value = true
   try {
     const params = { page: page.value, size: size.value }
+    const lastId = cursors.get(page.value)
+    if (lastId) params.lastId = lastId
     if (f.value.type) params.type = f.value.type
     if (f.value.username) params.username = f.value.username
     if (f.value.ip) params.ip = f.value.ip
@@ -80,9 +83,10 @@ async function load() {
     if (f.value.endTime) params.endTime = f.value.endTime
     const r = await authLogList(params)
     list.value = r.data.list; total.value = r.data.total
+    if (r.data.nextLastId) cursors.set(page.value + 1, r.data.nextLastId)
   } finally { loading.value = false }
 }
-function reload() { page.value = 1; load() }
+function reload() { page.value = 1; cursors.clear(); load() }
 function reset() { f.value = { type: '', username: '', ip: '', mac: '', startTime: '', endTime: '' }; reload() }
 function onPage(p) { page.value = p; load() }
 onMounted(load)
